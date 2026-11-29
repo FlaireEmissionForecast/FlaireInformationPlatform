@@ -939,10 +939,6 @@
         line-height: 1;
       }
 
-      .best-window-card-range {
-        display: none;
-      }
-
       .best-window-card-average-label {
         display: none;
       }
@@ -1655,7 +1651,7 @@
       nLineTicks = 20;
       nBarTicks = 20;
     }
-    
+
     return {
       template: theme.template,
       paper_bgcolor: 'rgba(0,0,0,0)',
@@ -3257,25 +3253,35 @@
   }
 
   function getBestWindowDateTimeParts(timestamp) {
-    const raw = String(timestamp || "");
-    const [datePart, timePart = ""] = raw.includes("T")
-      ? raw.split("T")
-      : raw.split(" ");
+    const date = new Date(timestamp);
 
-    const date = new Date(`${datePart}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) {
+      return {
+        datePart: "",
+        dateLabel: "",
+        clock: ""
+      };
+    }
 
-    const dateLabel = Number.isNaN(date.getTime())
-      ? datePart
-      : new Intl.DateTimeFormat(undefined, {
-          day: "numeric",
-          month: "numeric",
-          timeZone: "UTC"
-        }).format(date);
+    // Extract the timezone offset specified by the ISO timestamp.
+    // const offset = date.getTimezoneOffset();
 
-    // Keep the API's local time rather than converting it to another timezone.
-    const clock = timePart
-      .replace(/(?:Z|[+-]\d{2}:?\d{2})$/, "")
-      .slice(0, 5);
+    const datePart = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(date);
+
+    const dateLabel = new Intl.DateTimeFormat(undefined, {
+      day: "numeric",
+      month: "numeric"
+    }).format(date);
+
+    const clock = new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23"
+    }).format(date);
 
     return { datePart, dateLabel, clock };
   }
