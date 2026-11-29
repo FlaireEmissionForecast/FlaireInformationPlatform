@@ -3290,11 +3290,36 @@
     const start = getBestWindowDateTimeParts(startTime);
     const end = getBestWindowDateTimeParts(endTime);
 
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+
+    const isSameDate = (date, reference) =>
+      date.getFullYear() === reference.getFullYear() &&
+      date.getMonth() === reference.getMonth() &&
+      date.getDate() === reference.getDate();
+
+    const startDate = new Date(startTime);
+    const endDate = new Date(endTime);
+
+    const startDay = isSameDate(startDate, today)
+      ? "Today"
+      : isSameDate(startDate, tomorrow)
+        ? "Tomorrow"
+        : start.dateLabel;
+
+    // Range remains within the same day
     if (start.datePart === end.datePart) {
-      return `${start.dateLabel}, ${start.clock} – ${end.clock}`;
+      return `${startDay}: ${start.clock} → ${end.clock}`;
     }
 
-    return `${start.dateLabel} ${start.clock} – ${end.dateLabel} ${end.clock}`;
+    const endDay = isSameDate(endDate, today)
+      ? "Today"
+      : isSameDate(endDate, tomorrow)
+        ? "Tomorrow"
+        : end.dateLabel;
+
+    return `${startDay}: ${start.clock} → ${endDay}: ${end.clock}`;
   }
 
   function formatBestWindowAverage(value, unit = "") {
