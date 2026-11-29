@@ -1634,6 +1634,28 @@
     const theme = getMainChartTheme();
     const shapes = buildChartShapes(forecastStart, windows, windowMode);
 
+    // Responsive tick number and formatting
+    const adaptiveTicks = historySelect.value == "0D" ? "%-H:%M" : "%-H:%M<br>%-d.%-m";
+
+    let nLineTicks = "auto";
+    let nBarTicks = "auto";
+
+    if (window.innerWidth <= 380) {
+      nLineTicks = "auto";
+      nBarTicks = "auto";
+    }
+    else if (window.innerWidth <= 480) {
+      nLineTicks = 8;
+      nBarTicks = 12;
+    }
+    else if (window.innerWidth <= 700) {
+      nLineTicks = 12;
+      nBarTicks = 12;
+    } else {
+      nLineTicks = 20;
+      nBarTicks = 20;
+    }
+    
     return {
       template: theme.template,
       paper_bgcolor: 'rgba(0,0,0,0)',
@@ -1644,11 +1666,8 @@
         color: theme.text
       },
 
-      // hovermode: "closest",
-      // hoverdistance: 100,
       hovermode: "x unified",
       hoverdistance: 10,
-
       barmode: "group",
 
       legend: {
@@ -1677,12 +1696,12 @@
 
       xaxis: {
         title: { text: "Time" },
-        nticks: chartType === "bar" ? 24 : 16,
+        nticks: chartType === "bar" ? nBarTicks : nLineTicks,
         tickfont: { color: theme.muted },
         tickangle: 0,
-        tickformat: "%d.%m<br>%H:%M",
+        tickformat: adaptiveTicks,
         unifiedhovertitle: {
-          text: "%{x|%d.%m.%Y %H:%M}"
+          text: "%{x|%d.%m.%Y, %H:%M}"
         },
 
         rangeslider: {
