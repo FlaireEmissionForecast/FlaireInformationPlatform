@@ -1193,6 +1193,9 @@
   let currentYAxisBaseline = null;
   let currentYAxisRange = null;
 
+  // Controls whether the x-axis uses Plotly autorange or the data range.
+  let xAxisAutorange = false;
+
   // Set chart to display data as lines by default
   chartTypeToggle.checked = false;
   
@@ -1714,10 +1717,10 @@
         zerolinecolor: theme.grid,
         
         // Disable automargin to let annotations overflow
-        automargin: false,
+        automargin: xAxisAutorange,
 
         // Set explicit range, as autorange wants to include annotations
-        range: xAxisRange
+        range: !xAxisAutorange && xAxisRange
           ? [xAxisRange.startTime, xAxisRange.endTime]
           : undefined,
 
@@ -2782,7 +2785,6 @@
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
-  let lastTapIdentifier = null;
 
   let touchStartX = 0;
   let touchStartY = 0;
@@ -2801,23 +2803,28 @@
       };
   }
 
-
-  function resetChartZoom() {
+  function toggleXAxisAutorange() {
     const xAxisRange = getForecastTimeRange(currentForecastPayload);
 
+    // Toggle between Plotly autorange and the explicit data range.
+    xAxisAutorange = !xAxisAutorange;
+
     const update = {
-      "xaxis.autorange": false,
       "yaxis.autorange": !currentYAxisRange
     };
 
-    if (xAxisRange) {
+    if (xAxisAutorange) {
+      // Let Plotly determine the range, including room for annotations.
+      update["xaxis.autorange"] = true;
+    } else if (xAxisRange) {
+      // Restore the range determined strictly from the chart data.
+      update["xaxis.autorange"] = false;
       update["xaxis.range"] = [
         xAxisRange.startTime,
         xAxisRange.endTime
       ];
     }
 
-    // Restore the same explicit autoscaled Y range used when drawn.
     if (currentYAxisRange) {
       update["yaxis.range"] = currentYAxisRange;
     }
@@ -2828,8 +2835,7 @@
 
     if (
       hasSpotPriceAxis &&
-      chartDiv._fullLayout &&
-      chartDiv._fullLayout.yaxis2
+      chartDiv._fullLayout?.yaxis2
     ) {
       update["yaxis2.autorange"] = true;
     }
@@ -3582,7 +3588,6 @@
     ) {
       touchScrubbing = false;
       lastTapTime = 0;
-      lastTapIdentifier = null;
       return;
     }
 
@@ -3591,7 +3596,6 @@
 
     const isDoubleTap =
         lastTapTime > 0 &&
-        touch.identifier === lastTapIdentifier &&
         now - lastTapTime > 50 &&
         now - lastTapTime < 600 &&
         Math.hypot(
@@ -3603,7 +3607,7 @@
         lastTapTime = 0;
         touchScrubbing = false;
         lastTapIdentifier = null;
-        resetChartZoom();
+        toggleXAxisAutorange();
         return;
     }
 
@@ -3611,7 +3615,6 @@
     lastTapTime = now;
     lastTapX = touch.clientX;
     lastTapY = touch.clientY;
-    lastTapIdentifier = touch.identifier;
     touchScrubbing = false;
   }, { capture: true });
 
