@@ -457,6 +457,10 @@
       color: #aab5c0;
     }
 
+    #window-overlay-hint[hidden] {
+      display: none;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .best-window-card {
         transition: none;
@@ -1114,7 +1118,7 @@
 
   <div id="best-windows-summary" aria-label="Time windows"></div>
 
-  <div id="window-overlay-hint" class="best-window-card-status">
+  <div id="window-overlay-hint" class="best-window-card-status" hidden>
     Touch to toggle chart overlay visibility
   </div>
 
@@ -1174,6 +1178,7 @@
   const controlsToggle = document.getElementById('controls-toggle');
   const mobileControlsMedia = window.matchMedia("(max-width: 700px)");
   const bestWindowsSummary = document.getElementById("best-windows-summary");
+  const windowOverlayHint = document.getElementById("window-overlay-hint");
   const windowDisplayButtons = Array.from(
     document.querySelectorAll("[data-window-mode]")
   );
@@ -3387,7 +3392,10 @@
   function renderBestWindowsSummary(windows = [], payload = {}, mode = "best") {
     bestWindowsSummary.replaceChildren();
 
-    if (!windows.length || mode === "off") return;
+    const showWindowInformation = mode !== "off" && windows.length > 0;
+    windowOverlayHint.hidden = !showWindowInformation;
+
+    if (!showWindowInformation) return;
 
     const heading = document.createElement("h3");
     heading.className = "best-windows-heading";
