@@ -1194,7 +1194,14 @@
   let currentYAxisRange = null;
 
   // Controls whether the x-axis uses Plotly autorange or the data range.
-  let xAxisAutorange = false;
+  const xAxisAutorangeByChartType = {
+    line: false,
+    bar: true
+  };
+
+  function isXAxisAutorangeEnabled() {
+    return xAxisAutorangeByChartType[currentChartType];
+  }
 
   // Set chart to display data as lines by default
   chartTypeToggle.checked = false;
@@ -1635,6 +1642,7 @@
 
     // Get explicit data range
     const xAxisRange = getForecastTimeRange(currentForecastPayload);
+    const useXAxisAutorange = isXAxisAutorangeEnabled();
 
     // Responsive tick number and formatting
     const adaptiveTicks = 
@@ -1717,10 +1725,10 @@
         zerolinecolor: theme.grid,
         
         // Disable automargin to let annotations overflow
-        automargin: xAxisAutorange,
+        automargin: useXAxisAutorange,
 
         // Set explicit range, as autorange wants to include annotations
-        range: !xAxisAutorange && xAxisRange
+        range: !useXAxisAutorange && xAxisRange
           ? [xAxisRange.startTime, xAxisRange.endTime]
           : undefined,
 
@@ -2806,18 +2814,19 @@
   function toggleXAxisAutorange() {
     const xAxisRange = getForecastTimeRange(currentForecastPayload);
 
-    // Toggle between Plotly autorange and the explicit data range.
-    xAxisAutorange = !xAxisAutorange;
+    const useXAxisAutorange =
+      !xAxisAutorangeByChartType[currentChartType];
+
+    xAxisAutorangeByChartType[currentChartType] =
+      useXAxisAutorange;
 
     const update = {
       "yaxis.autorange": !currentYAxisRange
     };
 
-    if (xAxisAutorange) {
-      // Let Plotly determine the range, including room for annotations.
+    if (useXAxisAutorange) {
       update["xaxis.autorange"] = true;
     } else if (xAxisRange) {
-      // Restore the range determined strictly from the chart data.
       update["xaxis.autorange"] = false;
       update["xaxis.range"] = [
         xAxisRange.startTime,
