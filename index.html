@@ -1630,8 +1630,14 @@
     const theme = getMainChartTheme();
     const shapes = buildChartShapes(forecastStart, windows, windowMode);
 
+    // Get explicit data range
+    const xAxisRange = getForecastTimeRange(currentForecastPayload);
+
     // Responsive tick number and formatting
-    const adaptiveTicks = historySelect.value == "0D" ? "%-H:%M" : "%-H:%M<br>%-d.%-m";
+    const adaptiveTicks = 
+      historySelect.value == "0D"
+      ? "%-H:%M"
+      : "%-H:%M<br>%-d.%-m";
 
     let nLineTicks = "auto";
     let nBarTicks = "auto";
@@ -1706,6 +1712,14 @@
 
         gridcolor: theme.grid,
         zerolinecolor: theme.grid,
+        
+        // Disable automargin to let annotations overflow
+        automargin: false,
+
+        // Set explicit range, as autorange wants to include annotations
+        range: xAxisRange
+          ? [xAxisRange.startTime, xAxisRange.endTime]
+          : undefined,
 
         // Hover indicators for both line and bar charts
         spikemode: "across",
@@ -2789,28 +2803,39 @@
 
 
   function resetChartZoom() {
-      const update = {
-          "xaxis.autorange": true,
-          "yaxis.autorange": !currentYAxisRange
-      };
+    const xAxisRange = getForecastTimeRange(currentForecastPayload);
 
-      // Restore the same explicit autoscaled range used when the chart was drawn.
-      if (currentYAxisRange) {
-          update["yaxis.range"] = currentYAxisRange;
-      }
+    const update = {
+      "xaxis.autorange": false,
+      "yaxis.autorange": !currentYAxisRange
+    };
 
-      // Reset the secondary axis only when spot-price traces exist
-      const hasSpotPriceAxis = chartDiv.data &&
-          chartDiv.data.some(trace => trace.yaxis === "y2");
+    if (xAxisRange) {
+      update["xaxis.range"] = [
+        xAxisRange.startTime,
+        xAxisRange.endTime
+      ];
+    }
 
-      if (hasSpotPriceAxis && chartDiv._fullLayout &&
-          chartDiv._fullLayout.yaxis2) {
-          update["yaxis2.autorange"] = true;
-      }
+    // Restore the same explicit autoscaled Y range used when drawn.
+    if (currentYAxisRange) {
+      update["yaxis.range"] = currentYAxisRange;
+    }
 
-      Plotly.relayout(chartDiv, update);
+    const hasSpotPriceAxis =
+      chartDiv.data &&
+      chartDiv.data.some(trace => trace.yaxis === "y2");
 
-      Plotly.Fx.unhover(chartDiv);
+    if (
+      hasSpotPriceAxis &&
+      chartDiv._fullLayout &&
+      chartDiv._fullLayout.yaxis2
+    ) {
+      update["yaxis2.autorange"] = true;
+    }
+
+    Plotly.relayout(chartDiv, update);
+    Plotly.Fx.unhover(chartDiv);
   }
 
   function displayGeneratedAt(timestamp) {
