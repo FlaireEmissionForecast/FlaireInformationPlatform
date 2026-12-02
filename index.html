@@ -2924,6 +2924,18 @@
       const values = window.map(entry => Number(entry[1]));
       if (values.some(value => !Number.isFinite(value))) continue;
 
+      // TODO: We could also min-max normalize the values here to allow 
+      //       calculation of best bins based on their value, not rank.
+      //       Also, normalizing first would make it possible to weight
+      //       the values [x and (1-x)] between 0 and 1 which would enable
+      //       finding the best bins based on thei weighted values.
+      //       For example: 35 gCO2 and 125 €/MWh would normalize to 0.55 and 0.75
+      //       now weighing emission/spot 30/70 the normalized values
+      //       would become 0.3*0.55 = 0.165 and 0.7*0.75 = 0.525
+      //       and therefore the value for bin avg calculation would be
+      //       weighted in the favour of lower "virtual" emissions.
+      //       The option for the user should probably be presented in inverse i.e.:
+      //       "I care 70% about emissions and 30% about prices".
       const avg = values.reduce((sum, value) => sum + value, 0) / binLen;
       avgBins.push({
         startTime: window.at(0)[0],

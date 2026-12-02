@@ -770,6 +770,7 @@ def spotprice_range(
 
     # Query forecast spot prices if the requested range extends into the future and they are available
     if forecast_requested:
+        # BUG: Something here messes up the query and it SOMETIMES is left one hour short??
         fc_end     = min(end_date, max_end_date)
         spot_fc_df = API.get_range_spot_prices(forecast_start, fc_end, bidding_zone)
         msg = f"Historical and future day-ahead spot prices available for query range {start_date} -> {fc_end}"
