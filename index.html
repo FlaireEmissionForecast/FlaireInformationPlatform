@@ -2614,27 +2614,27 @@
       title = "Notice: Renewable generation forecast discrepancy";
       message =
         "External renewable generation forecasts have a discrepancy " +
-        "that may affect the accuracy of the forecasts." +
+        "that may affect the accuracy of the forecasts. " +
         "Most likely the utilized external wind power forecast has accuracy issues.";
     } else if (discrepancy <= 15) {
       severity = "large";
       title = "Warning: Large renewable generation forecast discrepancy";
       message =
         "External renewable generation forecasts gave a large discrepancy " +
-        "that may reduce the accuracy the forecasts." +
+        "that may reduce the accuracy the forecasts. " +
         "Most likely the utilized external wind power forecast has large accuracy issues.";
     } else {
       severity = "major";
       title = "Warning: Major renewable generation forecast discrepancy";
       message =
         "External renewable generation forecasts have a major discrepancy " +
-        "that may significantly reduce the accuracy the forecasts." +
+        "that may significantly reduce the accuracy the forecasts. " +
         "Most likely the utilized external wind power forecast has major accuracy issues.";
     }
 
     renewableWarning.classList.add(severity);
     renewableWarningTitle.textContent = title;
-    renewableWarningMessage.textContent = message + " ";
+    renewableWarningMessage.textContent = message + " See: ";
 
     // Add link to the message
     const link = document.createElement("a");
