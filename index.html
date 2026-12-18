@@ -744,6 +744,8 @@
       font-size: 14px;
       line-height: 1.5;
       text-align: left;
+      position: relative;
+      padding-right: 42px;
     }
 
     .renewable-warning[hidden] {
@@ -762,6 +764,34 @@
 
     #renewable-warning-value {
       font-weight: 600;
+    }
+
+    .renewable-warning-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .renewable-warning-close:hover {
+      background: rgba(128, 128, 128, 0.15);
+    }
+
+    .renewable-warning-close:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
     }
 
     /* Moderate discrepancy */
@@ -1174,6 +1204,13 @@
     aria-live="polite"
     hidden
   >
+    <button
+    type="button"
+    id="renewable-warning-close"
+    class="renewable-warning-close"
+    aria-label="Dismiss warning"
+    title="Dismiss warning"
+  >&times;</button>
     <strong id="renewable-warning-title"></strong>
     <p id="renewable-warning-message"></p>
     <div id="renewable-warning-value"></div>
@@ -2529,6 +2566,14 @@
 
   let renewableWarningRequestId = 0;
 
+  let renewableWarningDismissed = false;
+
+  document.getElementById("renewable-warning-close")
+    .addEventListener("click", () => {
+      renewableWarningDismissed = true;
+      hideRenewableWarning();
+    });
+
   function hideRenewableWarning() {
     renewableWarning.hidden = true;
     renewableWarning.classList.remove("moderate", "large", "major");
@@ -2554,6 +2599,9 @@
 
   function displayRenewableWarning(discrepancy) {
     hideRenewableWarning();
+
+    // Once dismissed, remain hidden until the page is reloaded.
+    if (renewableWarningDismissed) return;
 
     if (!Number.isFinite(discrepancy) || discrepancy <= 5) return;
 
@@ -2586,7 +2634,17 @@
 
     renewableWarning.classList.add(severity);
     renewableWarningTitle.textContent = title;
-    renewableWarningMessage.textContent = message;
+    renewableWarningMessage.textContent = message + " ";
+
+    // Add link to the message
+    const link = document.createElement("a");
+    link.href = "https://www.fingrid.fi/en/electricity-market-information/wind-power-generation/";
+    link.textContent = "Wind power forecast";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    renewableWarningMessage.appendChild(link);
+
     renewableWarningValue.textContent = `Current discrepancy: ${discrepancy.toFixed(1)} pp`;
     renewableWarning.hidden = false;
   }
