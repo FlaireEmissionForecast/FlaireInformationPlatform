@@ -732,6 +732,78 @@
       border-color: #555;
     }
 
+    /* Renewable generation forecast discrepancy warning */
+    .renewable-warning {
+      width: min(100%, 850px);
+      box-sizing: border-box;
+      margin: 0 auto 18px;
+      padding: 12px 18px;
+      border: 1px solid;
+      border-left-width: 5px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    .renewable-warning[hidden] {
+      display: none;
+    }
+
+    .renewable-warning strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .renewable-warning p {
+      margin: 0 0 6px;
+    }
+
+    #renewable-warning-value {
+      font-weight: 600;
+    }
+
+    /* Moderate discrepancy */
+    .renewable-warning.moderate {
+      background: #fff8db;
+      border-color: #d6a000;
+      color: #664d00;
+    }
+
+    /* Large discrepancy */
+    .renewable-warning.large {
+      background: #fff0df;
+      border-color: #e67e22;
+      color: #813e00;
+    }
+
+    /* Major discrepancy */
+    .renewable-warning.major {
+      background: #fde8e8;
+      border-color: #dc3545;
+      color: #842029;
+    }
+
+    /* Dark theme */
+    body.dark-theme .renewable-warning.moderate {
+      background: #3b3217;
+      border-color: #e0b52b;
+      color: #ffe39a;
+    }
+
+    body.dark-theme .renewable-warning.large {
+      background: #422b1a;
+      border-color: #ff963f;
+      color: #ffd0a5;
+    }
+
+    body.dark-theme .renewable-warning.major {
+      background: #421f25;
+      border-color: #ff5a68;
+      color: #ffb5bd;
+    }
+
     @media (max-width: 700px) {
       .header-container {
         flex-direction: column;
@@ -1093,6 +1165,18 @@
         <path d="M22 4v7h-7" transform="rotate(25 17.5 7.5)"/>
       </svg>
     </button>
+  </div>
+
+  <div
+    id="renewable-warning"
+    class="renewable-warning"
+    role="status"
+    aria-live="polite"
+    hidden
+  >
+    <strong id="renewable-warning-title"></strong>
+    <p id="renewable-warning-message"></p>
+    <div id="renewable-warning-value"></div>
   </div>
 
   <div class="window-display-control">
@@ -2437,6 +2521,129 @@
     return response.json();
   }
 
+  // --- Renewable generation forecast discrepancy warning ---
+  const renewableWarning = document.getElementById("renewable-warning");
+  const renewableWarningTitle = document.getElementById("renewable-warning-title");
+  const renewableWarningMessage = document.getElementById("renewable-warning-message");
+  const renewableWarningValue = document.getElementById("renewable-warning-value");
+
+  let renewableWarningRequestId = 0;
+
+  function hideRenewableWarning() {
+    renewableWarning.hidden = true;
+    renewableWarning.classList.remove("moderate", "large", "major");
+  }
+
+  function getRenewableDiscrepancy(payload) {
+    const history = sortEntriesByDate(payload?.data?.history || {});
+    const forecast = sortEntriesByDate(payload?.data?.forecast || {});
+
+    if (!history.length || !forecast.length) return null;
+
+    const lastObservation = Number(history.at(-1)[1]);
+    const firstForecast = Number(forecast[0][1]);
+
+    if (!Number.isFinite(lastObservation) ||
+        !Number.isFinite(firstForecast)) {
+      return null;
+    }
+
+    // Renewable shares are percentages, so their absolute difference is measured in percentage points
+    return Math.abs(firstForecast - lastObservation);
+  }
+
+  function displayRenewableWarning(discrepancy) {
+    hideRenewableWarning();
+
+    if (!Number.isFinite(discrepancy) || discrepancy <= 5) return;
+
+    let severity;
+    let title;
+    let message;
+
+    if (discrepancy <= 10) {
+      severity = "moderate";
+      title = "Notice: Renewable generation forecast discrepancy";
+      message =
+        "External renewable generation forecasts have a discrepancy " +
+        "that may affect the accuracy of the forecasts." +
+        "Most likely the utilized external wind power forecast has accuracy issues.";
+    } else if (discrepancy <= 15) {
+      severity = "large";
+      title = "Warning: Large renewable generation forecast discrepancy";
+      message =
+        "External renewable generation forecasts gave a large discrepancy " +
+        "that may reduce the accuracy the forecasts." +
+        "Most likely the utilized external wind power forecast has large accuracy issues.";
+    } else {
+      severity = "major";
+      title = "Warning: Major renewable generation forecast discrepancy";
+      message =
+        "External renewable generation forecasts have a major discrepancy " +
+        "that may significantly reduce the accuracy the forecasts." +
+        "Most likely the utilized external wind power forecast has major accuracy issues.";
+    }
+
+    renewableWarning.classList.add(severity);
+    renewableWarningTitle.textContent = title;
+    renewableWarningMessage.textContent = message;
+    renewableWarningValue.textContent = `Current discrepancy: ${discrepancy.toFixed(1)} pp`;
+    renewableWarning.hidden = false;
+  }
+
+  async function updateRenewableWarning(forecastPayload, request) {
+    const requestId = ++renewableWarningRequestId;
+
+    hideRenewableWarning();
+
+    try {
+      let renewablePayload;
+
+      // Reuse the currently loaded payload if it contains the renewable series and sufficient historical observations.
+      if (
+        currentSeriesKey === "renew_production_share" &&
+        Object.keys(forecastPayload?.data?.history || {}).length > 0
+      ) {
+        renewablePayload = forecastPayload;
+      } else {
+        // Always request historical data, even when the chart's History selector is set to None.
+        const params = new URLSearchParams({
+          series_key: "renew_production_share",
+          history_len: "1D",
+          tz: DEFAULT_TZ
+        });
+
+        let url;
+
+        if (request.mode === "date") {
+          params.set("date", request.date);
+          url = `${API_BASE}/forecast?${params.toString()}`;
+        } else {
+          url = `${API_BASE}/forecast/latest?${params.toString()}`;
+        }
+
+        renewablePayload = await fetchJson(url);
+      }
+
+      // Ignore responses belonging to an outdated request.
+      if (requestId !== renewableWarningRequestId) return;
+
+      if (renewablePayload?.error) {
+        hideRenewableWarning();
+        return;
+      }
+
+      const discrepancy = getRenewableDiscrepancy(renewablePayload);
+      displayRenewableWarning(discrepancy);
+
+    } catch (error) {
+      if (requestId !== renewableWarningRequestId) return;
+
+      console.warn("Could not evaluate renewable forecast discrepancy:", error);
+      hideRenewableWarning();
+    }
+  }
+
   async function fetchInfo() {
     const url = `${API_BASE}/info`;
     const response = await fetch(url, {
@@ -2466,6 +2673,10 @@
 
     const url = `${API_BASE}/forecast?${params.toString()}`;
 
+    // Prevent outdated warnings during loading
+    ++renewableWarningRequestId;
+    hideRenewableWarning();
+
     try {
       const payload = await fetchJson(url);
 
@@ -2478,6 +2689,7 @@
       currentForecastPayload = payload;
       currentSpotPricePayload = null;
       currentSpotPriceOverlayActive = false;
+      updateRenewableWarning(payload, currentForecastRequest);
       const traces = makeTracesFromPayload(payload, yAutoscale);
       const spotTraces = await fetchSpotPriceTraces(payload, forceSpotPriceRefresh);
       const showSpotPrices = spotTraces.length > 0;
@@ -2537,6 +2749,10 @@
 
     const url = `${API_BASE}/forecast/latest?${params.toString()}`;
 
+    // Prevent outdated warnings during loading
+    ++renewableWarningRequestId;
+    hideRenewableWarning();
+
     try {
       const payload = await fetchJson(url);
 
@@ -2549,6 +2765,7 @@
       currentForecastPayload = payload;
       currentSpotPricePayload = null;
       currentSpotPriceOverlayActive = false;
+      updateRenewableWarning(payload, currentForecastRequest);
       const traces = makeTracesFromPayload(payload, yAutoscale);
       const spotTraces = await fetchSpotPriceTraces(payload, forceSpotPriceRefresh);
       const showSpotPrices = spotTraces.length > 0;
