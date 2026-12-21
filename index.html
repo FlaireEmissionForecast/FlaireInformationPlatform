@@ -749,11 +749,11 @@
       overflow: hidden;
       transform-origin: top;
       transition:
-      opacity 0.3s ease,
-      max-height 0.3s ease,
-      padding 0.3s ease,
-      margin 0.3s ease,
-      border-width 0.3s ease;
+      /* opacity 0.5s ease, */
+      max-height 0.5s ease,
+      padding 0.5s ease,
+      margin 0.5s ease,
+      border-width 0.5s ease;
     }
 
     .renewable-warning[hidden] {
@@ -794,7 +794,7 @@
     }
 
     .renewable-warning.is-closing {
-      opacity: 0;
+      /* opacity: 0; */
       max-height: 0 !important;
       padding-top: 0;
       padding-bottom: 0;
@@ -2651,39 +2651,65 @@
       severity = "moderate";
       title = "Notice: Renewable generation forecast discrepancy";
       message =
-        "External renewable generation forecasts have a discrepancy " +
-        "that may affect the accuracy of the forecasts. " +
-        "Most likely the utilized external wind power forecast has accuracy issues.";
+        "External renewable energy forecasts have a moderate offset compared to recent observations. " +
+        "This may affect the accuracy of the generated forecasts."
     } else if (discrepancy <= 15) {
       severity = "large";
       title = "Warning: Large renewable generation forecast discrepancy";
       message =
-        "External renewable generation forecasts gave a large discrepancy " +
-        "that may reduce the accuracy the forecasts. " +
-        "Most likely the utilized external wind power forecast has large accuracy issues.";
+        "External renewable energy forecasts have a large offset compared to recent observations. " +
+        "This will reduce the accuracy of the generated forecasts."
     } else {
       severity = "major";
       title = "Warning: Major renewable generation forecast discrepancy";
       message =
-        "External renewable generation forecasts have a major discrepancy " +
-        "that may significantly reduce the accuracy the forecasts. " +
-        "Most likely the utilized external wind power forecast has major accuracy issues.";
+        "External renewable energy forecasts have a major offset compared to recent observations. " +
+        "This will significantly reduce the accuracy of the generated forecasts."
     }
 
     renewableWarning.classList.add(severity);
     renewableWarningTitle.textContent = title;
-    renewableWarningMessage.textContent = message + " See: ";
+    renewableWarningMessage.textContent = message + " More information: ";
 
-    // Add link to the message
-    const link = document.createElement("a");
-    link.href = "https://www.fingrid.fi/en/electricity-market-information/wind-power-generation/";
-    link.textContent = "Wind power forecast";
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    // Add Wind power forecast link
+    const wind_link = document.createElement("a");
+    wind_link.href = "https://www.fingrid.fi/en/electricity-market-information/wind-power-generation/";
+    wind_link.textContent = "Wind power forecast";
+    wind_link.target = "_blank";
+    wind_link.rel = "noopener noreferrer";
 
-    renewableWarningMessage.appendChild(link);
+    renewableWarningMessage.appendChild(wind_link);
 
-    renewableWarningValue.textContent = `Current discrepancy: ${discrepancy.toFixed(1)} pp`;
+    // Get current month
+    const month = new Date().getMonth(); // 0 = January, 11 = December
+
+    // Show solar power forecast link only during sunny months
+    if (month > 2 && month < 9) {
+      renewableWarningMessage.append(", ");
+
+      const solar_link = document.createElement("a");
+      solar_link.href = "https://www.fingrid.fi/en/electricity-market-information/solar-power/";
+      solar_link.textContent = "Solar power forecast";
+      solar_link.target = "_blank";
+      solar_link.rel = "noopener noreferrer";
+
+      renewableWarningMessage.appendChild(solar_link);
+    }
+
+    // Show blade icing information only during winter (October–March)
+    if (month >= 9 || month <= 2) {
+      renewableWarningMessage.append(", ");
+
+      const icing_link = document.createElement("a");
+      icing_link.href = "https://sites.utu.fi/realsolar/fi/jaataminen-ja-talvinen-korkeapainetilanne-tekivat-tammikuun-tuulivoimaennusteista-epavarmoja/";
+      icing_link.textContent = "Wind turbine blade icing";
+      icing_link.target = "_blank";
+      icing_link.rel = "noopener noreferrer";
+
+      renewableWarningMessage.appendChild(icing_link);
+    }
+
+    renewableWarningValue.textContent = `Current offset: ${discrepancy.toFixed(1)} percentage points`;
     renewableWarning.hidden = false;
   }
 
